@@ -29,7 +29,10 @@ ARG NODE_VERSION=24.22.1-1nodesource1
 # Bump with (stanza-scoped and sorted, so it agrees with update_pins.py rather
 # than trusting the index's happens-to-be-newest-first order):
 # Bump with: curl -fsSL https://dl.cloudsmith.io/public/task/task/deb/ubuntu/dists/resolute/main/binary-amd64/Packages.gz | gunzip | awk '/^Package: task$/{t=1} /^Version:/{if(t){print $2; t=0}} /^$/{t=0}' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1
-ARG TASK_VERSION=3.53.1
+# 3.55.0 was released 2026-12-01 (go-task/task GitHub release), i.e. past the
+# 7-day soak the automated pins use, so the bump is soak-compliant even though
+# the Cloudsmith index itself carries no publish dates.
+ARG TASK_VERSION=3.55.0
 
 # Go is the other MANUAL pin (ARG GO_VERSION + per-arch sha256, see its block
 # below): go.dev's release feed has no publish dates, so update_pins.py can't
@@ -481,8 +484,9 @@ ENV GOBIN=/root/go/bin \
 # CA and a --az private CA with update-ca-certificates; with the default, only
 # certifi's bundle is trusted.
 # No TASK_X_REMOTE_TASKFILES here: go-task's `includes:` from a remote URL left
-# experimental in 3.53.1, so the feature is on by default and setting the opt-in
-# makes every `task` invocation warn that the experiment is released. It stays a
+# experimental status in 3.53.1 (unchanged in the pinned 3.55.0), so the feature
+# is on by default and setting the opt-in makes every `task` invocation warn
+# that the experiment is released. It stays a
 # runtime code-fetch primitive in the same class as `pnpm dlx`/`uvx`/`go install`;
 # task still prompts before trusting a new remote Taskfile checksum.
 # PATH: /usr/local/go/bin comes first — the go.dev-prescribed entry for the
