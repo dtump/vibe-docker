@@ -6,7 +6,7 @@
 # Ubuntu (not Debian): only ubuntu:26.04 ships git ≥ 2.48 in its main archive,
 # needed for the `extensions.relativeWorktrees` repo extension. Rationale and
 # alternatives in openspec/changes/worktree-relative-paths/design.md.
-FROM ubuntu:resolute-20260811.1@sha256:2260313b31c8c011cd2eebe728008efac1b3982be73eb71348ea2648d2c0e09b
+FROM ubuntu:resolute-20261123@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
 
 # pipefail propagates failures in RUN ... | ... — without this, a failed curl
 # into tee/sha256sum silently succeeds and the build continues with bad data.
@@ -83,26 +83,23 @@ RUN ! dpkg -S /usr/bin/pebble >/dev/null 2>&1 && rm -f /usr/bin/pebble
 # NodeSource's distro-independent codename (works on any Debian/Ubuntu).
 # The npm NodeSource bundles is replaced by a pinned one further down (see the
 # npm layer before the npm-backed CLIs).
-# openssl, libssl3t64 and openssl-provider-legacy are named explicitly so apt
-# upgrades them past the base image's 3.5.5-1ubuntu3.3 (CVE-2026-84782, fixed
-# in 3.5.5-1ubuntu3.6, which no ubuntu:26.04 tag carries yet) — drop them at
-# the next base-image bump that ships the fix.
-# libcurl4t64 and libcurl3t64-gnutls (git's libcurl) are named for
-# CVE-2026-92392, fixed in 8.18.0-1ubuntu2.8. A fresh build already gets that,
-# but CI's gha cache kept serving this layer with 8.18.0-1ubuntu2.7 (see
-# .trivyignore); naming them changes the RUN, so the layer is rebuilt. Drop
-# them together with the openssl names.
-# libbrotli1 (curl's brotli) is named for CVE-2026-111497, fixed in
-# 1.2.0-3ubuntu0.1. Same stale-cache pattern: a fresh build gets the fix, CI's
-# gha cache served 1.2.0-3build1. Drop at the next base-image bump.
-# apt and libapt-pkg7.0 are named for CVE-2026-109518, fixed in
-# 3.2.1ubuntu0.1; the base image ships 3.2.0. Drop at the next base-image bump.
-# apt is spelled "apt" (quoted, no '='): a bare `apt` token next to `apt-get`
-# trips dockle DKL-DI-0003 (space-split tokens, quotes kept, any 2 of
-# {apt-get, apt, dist-upgrade}), and `apt=<ver>` trips CIS-DI-0010 (every
-# NAME=value word is FATAL unless on dockle-accept-key, see docker.yml). Only
-# the publish run on main executes dockle. The shell strips the quotes, so
-# apt-get sees plain apt.
+# The resolute-20261123 base already ships the apt/libapt-pkg7.0 fix for
+# CVE-2026-109518 (3.2.1ubuntu0.1) and the libssl3t64/openssl-provider-legacy
+# fix for CVE-2026-84782 (3.5.5-1ubuntu3.7), so the CVE-driven names for those
+# ("apt", libapt-pkg7.0, libssl3t64, openssl-provider-legacy) are dropped at
+# this base bump. `openssl` stays named because the base image does not ship
+# the CLI package — without the name nothing else pulls it in.
+# libc6, libc-bin and libc-gconv-modules-extra are named for CVE-2026-136270
+# (glibc privilege escalation in AT_SECURE programs), fixed in
+# 2.43-2ubuntu2.8, in the archive since 2026-12-08; the base ships
+# 2.43-2ubuntu2.7. Naming them makes apt upgrade past the base's copy — drop at
+# the next base-image bump that ships 2.43-2ubuntu2.8.
+# libcurl4t64 and libcurl3t64-gnutls (git's libcurl) and libbrotli1 (curl's
+# brotli) stay named so they resolve from the current archive rather than a
+# stale cached layer (CVE-2026-92392 / CVE-2026-111497): a fresh build gets
+# the fixed versions, but CI's gha cache kept serving this layer with older
+# ones (see .trivyignore), and naming a package changes the RUN, so the layer
+# is rebuilt.
 # Every curl download below retries: GitHub's release downloads returned 504
 # intermittently on 2026-11-08 and failed the CI build on the first try, and
 # the pinned sha256 still decides whether what finally arrived is accepted.
@@ -118,13 +115,12 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
  && apt-get install -y --no-install-recommends \
       "nodejs=${NODE_VERSION}" \
       openssl \
-      libssl3t64 \
-      openssl-provider-legacy \
       libcurl4t64 \
       libcurl3t64-gnutls \
       libbrotli1 \
-      "apt" \
-      libapt-pkg7.0 \
+      libc6 \
+      libc-bin \
+      libc-gconv-modules-extra \
       git \
       git-lfs \
       tmux \

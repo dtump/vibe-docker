@@ -42,20 +42,28 @@ ignore:
       location: "**/node_modules/@fission-ai/openspec/**"
     reason: No patched braces exists; moves with pins/openspec.env.
 
-  # npm's own bundle (pins/npm.env). npm vendors its deps, so this clears only
-  # with an npm release that carries the fix; npm 12.2.1 still ships undici
-  # 6.29.0. Scoped to version and npm's tree, so an npm bump that moves it, or
-  # any other copy, stays enforced. Mirrors the npm-tree half of the undici
-  # .trivyignore entries (CVE-2026-109869, 109383, 87018).
-  #
-  # When a pin refresh moves a bundled version, this rule stops matching.
-  # ci.yml's grype gate fails the PR on it, fixable or not, even though
-  # .trivyignore, which matches by ID image-wide, still accepts the CVE. On an
-  # npm bump, recheck the version below.
+  # node-tar 7.5.22, vendored by npm (pins/npm.env) under
+  # **/node_modules/npm/** — npm vendors its deps, so this clears only with an
+  # npm release that bundles tar >= 8; npm 12.2.3 still ships 7.5.22. Scoped to
+  # version and npm's tree, so an npm bump that moves it, or any other copy of
+  # tar, stays enforced. Mirrors the tar .trivyignore entries (CVE-2026-140118
+  # through CVE-2026-140252), which expire 2027-01-11.
   - package:
-      name: undici
-      version: 6.29.0
+      name: tar
+      version: 7.5.22
       location: "**/node_modules/npm/**"
     reason: >-
-      Bundled by npm 12.2.1 (pinned) at 6.29.0; no npm release carries
-      6.29.1 yet. Moves with pins/npm.env.
+      Vendored by npm 12.2.3 (pinned) at 7.5.22; fixed in tar 8.0.x, which no
+      npm release bundles yet. Moves with pins/npm.env.
+
+  # The same node-tar 7.5.22 inside openspec's tree, pulled in by its `skills`
+  # dependency (tar ^7.5.22) — openspec pins skills exactly, so this clears
+  # only when an openspec release moves to skills >= 1.11.0 (tar ^8.1.5).
+  # Scoped to version and openspec's tree, like the braces rule above.
+  - package:
+      name: tar
+      version: 7.5.22
+      location: "**/node_modules/@fission-ai/openspec/**"
+    reason: >-
+      Pulled in by openspec's pinned skills dep at 7.5.22; fixed in tar 8.0.x.
+      Moves with pins/openspec.env.
