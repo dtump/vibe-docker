@@ -42,6 +42,21 @@ ignore:
       location: "**/node_modules/@fission-ai/openspec/**"
     reason: No patched braces exists; moves with pins/openspec.env.
 
+  # GHSA-fc4x-77cm-c82f (promzard context property names allow JavaScript code
+  # injection) covers every promzard release; 4.0.0 is the latest and none is
+  # patched. It reaches us only as npm -> init-package-json -> promzard,
+  # vendored under npm's tree (pins/npm.env), and `npm init` is never run in
+  # the image.
+  # Scoped to this version and npm's tree, so a patched release or any other
+  # copy of promzard stays enforced.
+  - package:
+      name: promzard
+      version: 4.0.0
+      location: "**/node_modules/npm/**"
+    reason: >-
+      No patched promzard exists; vendored by npm 12.2.3 (pinned). Moves with
+      pins/npm.env.
+
   # node-tar 7.5.x, vendored by npm (pins/npm.env) under **/node_modules/npm/**
   # — npm vendors its deps, so this clears only with an npm release that
   # bundles tar >= 8; npm 12.2.3 still ships 7.5.22. Scoped to the exact

@@ -103,6 +103,15 @@ RUN ! dpkg -S /usr/bin/pebble >/dev/null 2>&1 && rm -f /usr/bin/pebble
 # the fixed versions, but CI's gha cache kept serving this layer with older
 # ones (see .trivyignore), and naming a package changes the RUN, so the layer
 # is rebuilt.
+# login and passwd (shadow-utils) are named for CVE-2026-150246 (LPE via
+# AccountsService, Prefix symlink race), fixed in 1:4.17.4-2ubuntu3.2, now in
+# the resolute-security pocket; the base ships 1:4.17.4-2ubuntu3. Naming them
+# makes apt upgrade past the base's copy — drop at the next base-image bump
+# that ships 1:4.17.4-2ubuntu3.2. Rebuilding this layer also rebuilds every
+# layer below, which is what refreshes the floating gh install in the GitHub
+# CLI layer: the cached layer carried gh 2.107.x, whose vendored
+# golang.org/x/net v0.63.0 is flagged for CVE-2026-97044, while the archive's
+# gh 2.108.0 vendors the fixed x/net v0.64.0.
 # Every curl download below retries: GitHub's release downloads returned 504
 # intermittently on 2026-11-08 and failed the CI build on the first try, and
 # the pinned sha256 still decides whether what finally arrived is accepted.
@@ -132,6 +141,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       less \
       openssh-client \
       unzip \
+      login \
+      passwd \
  && git lfs install --system --skip-repo \
  && rm -rf /var/lib/apt/lists/*
 
@@ -231,8 +242,11 @@ RUN . /tmp/uv.env; set -e; ARCH=$(uname -m); \
 # (CVE-2026-111943 crypto/x509) that failed the Trivy gate, and .trivyignore
 # must not hide a finding a bump can fix. 1.27.4 was pinned on 2026-11-23 for
 # the same reason: latest stable, fixing the go stdlib CVEs (CVE-2026-97033
-# through CVE-2026-97043) the grype gate flags at 1.26.10. Both hashes were
-# checked against locally downloaded tarballs.
+# through CVE-2026-97043) the grype gate flags at 1.26.10. 1.27.5 was pinned on
+# 2026-12-22 for the same reason: latest stable, fixing the five go stdlib
+# HIGHs (CVE-2026-97044, CVE-2026-97048, CVE-2026-97049, CVE-2026-97050,
+# CVE-2026-97053) the Trivy gate flags at 1.27.4. All hashes were checked
+# against locally downloaded tarballs.
 # Bump with (version + both hashes in one shot):
 #   curl -fsSL 'https://go.dev/dl/?mode=json' | jq -r '.[] | select(.stable) |
 #     .version, (.files[] | select(.os=="linux" and .kind=="archive" and
@@ -245,9 +259,9 @@ RUN . /tmp/uv.env; set -e; ARCH=$(uname -m); \
 # api/ (the stdlib API compatibility lists for Go's own release checks), test/
 # (the compiler's regression suite) and every src/**/testdata are only read by
 # tests of Go itself, never by building or testing user code, so they go.
-ARG GO_VERSION=1.27.4
-ARG GO_SHA256_AMD64=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
-ARG GO_SHA256_ARM64=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+ARG GO_VERSION=1.27.5
+ARG GO_SHA256_AMD64=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+ARG GO_SHA256_ARM64=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
 RUN ARCH=$(dpkg --print-architecture); \
     case "$ARCH" in \
       amd64) SHA="${GO_SHA256_AMD64}" ;; \
