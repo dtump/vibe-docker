@@ -231,8 +231,11 @@ RUN . /tmp/uv.env; set -e; ARCH=$(uname -m); \
 # (CVE-2026-111943 crypto/x509) that failed the Trivy gate, and .trivyignore
 # must not hide a finding a bump can fix. 1.27.4 was pinned on 2026-11-23 for
 # the same reason: latest stable, fixing the go stdlib CVEs (CVE-2026-97033
-# through CVE-2026-97043) the grype gate flags at 1.26.10. Both hashes were
-# checked against locally downloaded tarballs.
+# through CVE-2026-97043) the grype gate flags at 1.26.10. 1.27.5 was pinned on
+# 2026-12-22 for the same reason: latest stable, fixing the five go stdlib
+# HIGHs (CVE-2026-97044, CVE-2026-97048, CVE-2026-97049, CVE-2026-97050,
+# CVE-2026-97053) the Trivy gate flags at 1.27.4. All hashes were checked
+# against locally downloaded tarballs.
 # Bump with (version + both hashes in one shot):
 #   curl -fsSL 'https://go.dev/dl/?mode=json' | jq -r '.[] | select(.stable) |
 #     .version, (.files[] | select(.os=="linux" and .kind=="archive" and
@@ -245,9 +248,9 @@ RUN . /tmp/uv.env; set -e; ARCH=$(uname -m); \
 # api/ (the stdlib API compatibility lists for Go's own release checks), test/
 # (the compiler's regression suite) and every src/**/testdata are only read by
 # tests of Go itself, never by building or testing user code, so they go.
-ARG GO_VERSION=1.27.4
-ARG GO_SHA256_AMD64=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
-ARG GO_SHA256_ARM64=3392582988a273a87ab5043ee1b2c9c17a2c3c00580bf9326c47a2e0aaaeac92
+ARG GO_VERSION=1.27.5
+ARG GO_SHA256_AMD64=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
+ARG GO_SHA256_ARM64=6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb
 RUN ARCH=$(dpkg --print-architecture); \
     case "$ARCH" in \
       amd64) SHA="${GO_SHA256_AMD64}" ;; \
