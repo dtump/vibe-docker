@@ -103,6 +103,15 @@ RUN ! dpkg -S /usr/bin/pebble >/dev/null 2>&1 && rm -f /usr/bin/pebble
 # the fixed versions, but CI's gha cache kept serving this layer with older
 # ones (see .trivyignore), and naming a package changes the RUN, so the layer
 # is rebuilt.
+# login and passwd (shadow-utils) are named for CVE-2026-150246 (LPE via
+# AccountsService, Prefix symlink race), fixed in 1:4.17.4-2ubuntu3.2, now in
+# the resolute-security pocket; the base ships 1:4.17.4-2ubuntu3. Naming them
+# makes apt upgrade past the base's copy — drop at the next base-image bump
+# that ships 1:4.17.4-2ubuntu3.2. Rebuilding this layer also rebuilds every
+# layer below, which is what refreshes the floating gh install in the GitHub
+# CLI layer: the cached layer carried gh 2.107.x, whose vendored
+# golang.org/x/net v0.63.0 is flagged for CVE-2026-97044, while the archive's
+# gh 2.108.0 vendors the fixed x/net v0.64.0.
 # Every curl download below retries: GitHub's release downloads returned 504
 # intermittently on 2026-11-08 and failed the CI build on the first try, and
 # the pinned sha256 still decides whether what finally arrived is accepted.
@@ -132,6 +141,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       less \
       openssh-client \
       unzip \
+      login \
+      passwd \
  && git lfs install --system --skip-repo \
  && rm -rf /var/lib/apt/lists/*
 
